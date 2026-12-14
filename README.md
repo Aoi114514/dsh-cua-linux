@@ -24,7 +24,7 @@ Install in DeepSeek Harness via **Plugins → Add plugin** or the CLI:
 - **GitHub release tarball**:
 
   ```sh
-  dsh plugin add https://github.com/Aoi114514/dsh-cua-linux/releases/latest/download/dsh-cua-linux-0.1.0.tgz
+  dsh plugin add https://github.com/Aoi114514/dsh-cua-linux/releases/latest/download/dsh-cua-linux-0.1.1.tgz
   ```
 
 - **GitHub repository specifier**:

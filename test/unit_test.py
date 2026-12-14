@@ -1,15 +1,20 @@
 import io
 import os
 import sys
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
 
 import numpy as np
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(__file__)), "helper"))
 
-from desktop_apps import clean_exec_command, compute_auth_id  # noqa: E402
-from input_uinput import map_global_to_abs, resolve_key_code, resolve_modifier_code  # noqa: E402
+import desktop_apps  # noqa: E402
+import input_uinput  # noqa: E402
+from desktop_apps import AppCatalog, IconResolver, clean_exec_command, compute_auth_id  # noqa: E402
+from input_uinput import UInputDriver, map_global_to_abs, resolve_key_code, resolve_modifier_code  # noqa: E402
 from niri_ipc import calibrate_window_position, compute_window_bounds, desktop_logical_bbox  # noqa: E402
 
 
@@ -104,6 +109,58 @@ class HelperUnitTests(unittest.TestCase):
         digest = compute_auth_id("firefox")
         self.assertEqual(len(digest), 64)
         self.assertRegex(digest, r"^[a-f0-9]{64}$")
+
+    def test_desktop_selector_prefers_exact_desktop_id_over_exec_bin(self) -> None:
+        class EmptyNiri:
+            def windows(self):
+                return []
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "foot-server.desktop").write_text(
+                "[Desktop Entry]\nType=Application\nName=Foot Server\nExec=foot --server\n",
+                encoding="utf-8",
+            )
+            (root / "foot.desktop").write_text(
+                "[Desktop Entry]\nType=Application\nName=Foot\nExec=foot\n",
+                encoding="utf-8",
+            )
+            with mock.patch.object(desktop_apps, "DESKTOP_DIRS", [root]):
+                catalog = AppCatalog(EmptyNiri(), IconResolver())
+                entries = catalog.desktop.entries()
+                self.assertEqual([e.desktop_id for e in entries], ["foot-server", "foot"])
+
+                selected, running, _, _ = catalog.resolve_app("foot")
+                self.assertFalse(running)
+                self.assertEqual(selected.desktop_id, "foot")
+                self.assertEqual(selected.exec_line, "foot")
+                self.assertEqual(selected.name, "Foot")
+
+                matched = catalog.desktop.match_window("foot", "/usr/bin/foot")
+                self.assertIsNotNone(matched)
+                assert matched is not None
+                self.assertEqual(matched.desktop_id, "foot")
+
+    def test_type_text_routes_via_paste_when_ime_active(self) -> None:
+        driver = UInputDriver()
+        pasted: list[tuple[str, str | None]] = []
+        restored: list[tuple[bytes, str | None]] = []
+
+        with (
+            mock.patch.object(input_uinput.shutil, "which", return_value="/usr/bin/wl-copy"),
+            mock.patch.object(input_uinput, "is_ime_active", return_value=True),
+            mock.patch.object(input_uinput, "clipboard_save_text", return_value=b"prev-clip"),
+            mock.patch.object(
+                input_uinput,
+                "clipboard_set",
+                side_effect=lambda data, mime=None: restored.append((data, mime)),
+            ),
+            mock.patch.object(driver, "paste", side_effect=lambda text, fmt=None: pasted.append((text, fmt))),
+        ):
+            driver.type_text("echo hello")
+
+        self.assertEqual(pasted, [("echo hello", "text")])
+        self.assertEqual(restored, [(b"prev-clip", "text/plain;charset=utf-8")])
 
 
 if __name__ == "__main__":

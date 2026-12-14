@@ -307,7 +307,10 @@ class DesktopIndex:
             if entry.startup_wm_class:
                 self._by_wm_class.setdefault(entry.startup_wm_class.lower(), entry)
             if entry.exec_bin:
-                self._by_exec_bin.setdefault(entry.exec_bin.lower(), entry)
+                ek = entry.exec_bin.lower()
+                prev = self._by_exec_bin.get(ek)
+                if prev is None or (entry.desktop_id.lower() == ek and prev.desktop_id.lower() != ek):
+                    self._by_exec_bin[ek] = entry
         self._last_scan = now
 
     def entries(self) -> list[DesktopAppEntry]:
@@ -333,6 +336,8 @@ class DesktopIndex:
                 return self._by_exec_bin[short]
         if exe_path:
             base = os.path.basename(exe_path).lower()
+            if base in self._by_id:
+                return self._by_id[base]
             if base in self._by_exec_bin:
                 return self._by_exec_bin[base]
         return None
@@ -501,18 +506,31 @@ class AppCatalog:
 
         entry: Optional[DesktopAppEntry] = matched_running["desktop"] if matched_running else None
         if matched_running is None:
-            for cand in self.desktop.entries():
-                keys = {
-                    cand.desktop_id.lower(),
-                    f"{cand.desktop_id.lower()}.desktop",
-                    cand.startup_wm_class.lower(),
-                    cand.exec_bin.lower(),
-                    *(n.lower() for n in cand.localized_names),
-                }
-                keys.discard("")
-                if sel_low in keys:
-                    entry = cand
-                    break
+            entries = self.desktop.entries()
+            entry = next(
+                (
+                    cand
+                    for cand in entries
+                    if cand.desktop_id.lower() == sel_low or f"{cand.desktop_id.lower()}.desktop" == sel_low
+                ),
+                None,
+            )
+            if entry is None:
+                entry = next(
+                    (
+                        cand
+                        for cand in entries
+                        if (cand.startup_wm_class and cand.startup_wm_class.lower() == sel_low)
+                        or any(n.lower() == sel_low for n in cand.localized_names)
+                    ),
+                    None,
+                )
+            if entry is None:
+                exec_matches = [
+                    cand for cand in entries if cand.exec_bin and cand.exec_bin.lower() == sel_low
+                ]
+                if exec_matches:
+                    entry = min(exec_matches, key=lambda cand: len(cand.desktop_id))
 
         exe_path: Optional[str] = None
         if matched_running and matched_running["exe"]:

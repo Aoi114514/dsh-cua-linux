@@ -242,6 +242,37 @@ def clipboard_set(data: bytes, mime_type: Optional[str] = None) -> None:
         pass
 
 
+def is_ime_active() -> bool:
+    """Return True if fcitx5 is running with a non-keyboard (CJK/IME) input method active."""
+    fcitx5_remote = shutil.which("fcitx5-remote")
+    if not fcitx5_remote:
+        return False
+    try:
+        name_proc = subprocess.run(
+            [fcitx5_remote, "--check", "-n"],
+            capture_output=True,
+            text=True,
+            timeout=0.5,
+            check=False,
+        )
+        if name_proc.returncode == 0:
+            im_name = name_proc.stdout.strip().lower()
+            if im_name and not im_name.startswith("keyboard-"):
+                return True
+        state_proc = subprocess.run(
+            [fcitx5_remote, "--check"],
+            capture_output=True,
+            text=True,
+            timeout=0.5,
+            check=False,
+        )
+        if state_proc.returncode == 0 and state_proc.stdout.strip() == "2":
+            return True
+    except Exception:
+        return False
+    return False
+
+
 @dataclass
 class HeldInput:
     kind: str  # 'key' | 'mouse'
@@ -295,7 +326,7 @@ class UInputDriver:
             e.EV_REL: [e.REL_WHEEL, e.REL_HWHEEL],
         }
         self._pointer = UInput(cap, name="dsh-cua-linux-pointer", bustype=e.BUS_USB)
-        time.sleep(0.18)
+        time.sleep(0.35)
         return self._pointer
 
     def _ensure_keyboard(self) -> UInput:
@@ -308,7 +339,7 @@ class UInputDriver:
             keys.add(code)
         cap = {e.EV_KEY: sorted(keys)}
         self._keyboard = UInput(cap, name="dsh-cua-linux-keyboard", bustype=e.BUS_USB)
-        time.sleep(0.18)
+        time.sleep(0.35)
         return self._keyboard
 
     def move_abs(self, abs_x: int, abs_y: int) -> None:
@@ -479,7 +510,9 @@ class UInputDriver:
     def type_text(self, text: str) -> None:
         if not text:
             return
-        if all(ch in CHAR_MAP or ("A" <= ch <= "Z") for ch in text):
+        ascii_typeable = all(ch in CHAR_MAP or ("A" <= ch <= "Z") for ch in text)
+        use_clipboard = (not ascii_typeable) or (shutil.which("wl-copy") is not None and is_ime_active())
+        if not use_clipboard:
             kbd = self._ensure_keyboard()
             delay = max(0.002, self.text_interval_s)
             for ch in text:
@@ -497,12 +530,19 @@ class UInputDriver:
                     kbd.syn()
                 time.sleep(delay)
         else:
+            saved_clip = clipboard_save_text()
             self.paste(text, "text")
+            if saved_clip is not None:
+                time.sleep(0.12)
+                try:
+                    clipboard_set(saved_clip, "text/plain;charset=utf-8")
+                except Exception:
+                    pass
 
     def paste(self, text: str, fmt: Optional[str] = None) -> None:
         mime = "text/html" if fmt == "html" else "text/plain;charset=utf-8"
         clipboard_set(text.encode("utf-8"), mime)
-        time.sleep(0.03)
+        time.sleep(0.06)
         self.press_key("v", ["ctrl"])
 
     def get_held_inputs(self) -> list[dict[str, Any]]:
