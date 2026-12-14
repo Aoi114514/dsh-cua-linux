@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Linux 自动电脑操作后端",
+    "description": "为内置「插件 → 自动电脑操作」提供 Linux Wayland（niri）原生后端：支持应用与窗口发现、窗口截图、AT-SPI2 无障碍树及 /dev/uinput 控制；停用后将关闭 Linux 后端。"
+  }
+}

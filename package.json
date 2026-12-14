@@ -1,0 +1,64 @@
+{
+  "name": "dsh-cua-linux",
+  "version": "0.1.0",
+  "description": "Native Linux Wayland (niri) Computer Use provider for DeepSeek Harness.",
+  "license": "MIT",
+  "author": "GrandCheese",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Aoi114514/dsh-cua-linux.git"
+  },
+  "homepage": "https://github.com/Aoi114514/dsh-cua-linux#readme",
+  "bugs": {
+    "url": "https://github.com/Aoi114514/dsh-cua-linux/issues"
+  },
+  "type": "module",
+  "main": "./index.js",
+  "os": [
+    "linux"
+  ],
+  "engines": {
+    "node": ">=22.13.0",
+    "dsh": "^0.3.0-rc.2"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "src",
+    "helper/*.py",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "check": "node --check index.js && node --check src/dsh-modules.js && node --check src/channel.js && node --check src/guidance.js && python3 -m py_compile helper/cua_linux_helper.py helper/niri_ipc.py helper/desktop_apps.py helper/atspi_tree.py helper/input_uinput.py",
+    "test": "node --test test/helper.test.mjs && python3 -m unittest discover -s test -p '*_test.py'"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "computer-use",
+    "cua",
+    "linux",
+    "wayland",
+    "niri",
+    "at-spi",
+    "uinput"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml",
+      "platforms": [
+        "linux"
+      ]
+    }
+  }
+}

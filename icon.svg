@@ -1,0 +1,19 @@
+<svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="cua-linux-grad" x1="8" y1="8" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#86B8F5" />
+      <stop offset="1" stop-color="#5269E1" />
+    </linearGradient>
+    <mask id="cua-linux-cut">
+      <rect width="36" height="36" fill="white" />
+      <path d="M16.2 15.2a.75.75 0 0 1 .98-.98l12.2 5a.75.75 0 0 1-.11 1.42l-4.95 1.19a1.4 1.4 0 0 0-1.04 1.04l-1.19 4.95a.75.75 0 0 1-1.42.11z" fill="black" stroke="black" stroke-width="3.2" stroke-linejoin="round" />
+    </mask>
+  </defs>
+  <g mask="url(#cua-linux-cut)">
+    <rect x="6.5" y="7.5" width="21" height="16" rx="3" stroke="#51CFDB" stroke-width="2" />
+    <path d="M6.5 12.2h21" stroke="#51CFDB" stroke-width="1.8" stroke-linecap="round" />
+    <circle cx="10.2" cy="9.9" r="1" fill="#51CFDB" />
+    <circle cx="13.4" cy="9.9" r="1" fill="#51CFDB" />
+  </g>
+  <path d="M17.2 16.2a.6.6 0 0 1 .78-.78l10.6 4.35a.6.6 0 0 1-.09 1.14l-4.25 1.02a1.1 1.1 0 0 0-.82.82l-1.02 4.25a.6.6 0 0 1-1.14.09z" fill="url(#cua-linux-grad)" stroke="url(#cua-linux-grad)" stroke-width="1.8" stroke-linejoin="round" />
+</svg>

@@ -1,0 +1,9 @@
+- id: ui-cua
+  disabled: false
+- insert:
+    - id: cua-linux
+      name: dsh-cua-linux
+      inject: [cuaEnabled]
+      disabled: !!js process.platform !== 'linux'
+      config:
+        agentPreset: ptc

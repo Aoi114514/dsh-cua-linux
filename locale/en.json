@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Linux computer use provider",
+    "description": "Native Linux Wayland (niri) provider for built-in Computer use (Plugins → Computer use): window discovery, screenshots, AT-SPI2 accessibility, and uinput control. Disabling turns off the Linux backend."
+  }
+}
